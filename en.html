@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Livret A, LDDS and LEP interest calculator (French savings)</title>
+    <meta name="description" content="How much does your French Livret A, LDDS or LEP earn you? Work out your interest half-month by half-month, at the official rate, and check what your bank paid you." />
+    <!-- Version anglaise de index.html : même structure (vérifiée par test/page.test.ts). Adresses complétées par le Worker. -->
+    <link rel="canonical" />
+    <link rel="alternate" hreflang="fr" />
+    <link rel="alternate" hreflang="en" />
+    <link rel="alternate" hreflang="x-default" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="theme-color" content="#f8f0e4" />
+    <meta name="color-scheme" content="light" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="en_GB" />
+    <meta property="og:locale:alternate" content="fr_FR" />
+    <meta property="og:title" content="Livret A, LDDS and LEP interest calculator" />
+    <meta property="og:description" content="See what your French savings account earns you and check the interest your bank paid." />
+    <meta property="og:url" />
+    <meta property="og:image" content="/partage-en.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preload" as="image" href="/fond.webp" type="image/webp" />
+    <link rel="stylesheet" href="/src/client/style.css" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Livret A, LDDS and LEP interest calculator",
+        "applicationCategory": "FinanceApplication",
+        "operatingSystem": "Web",
+        "inLanguage": "en",
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
+        "featureList": ["Half-month calculation", "Enter balances or transactions", "PDF statement import in the browser", "PDF and Excel export", "Share by link", "Banque de France rates"]
+      }
+    </script>
+  </head>
+  <body>
+    <main>
+      <section class="scene" id="scene" aria-label="Calculator">
+        <div class="racine-verre" id="racine-verre" aria-hidden="true">
+          <img class="base" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Cpath fill='%23f8f0e4' d='M0 0h8v8H0z'/%3E%3C/svg%3E" alt="" />
+          <img class="decor" src="/fond.webp" alt="" width="2240" height="1260" />
+        </div>
+
+        <div class="contenu">
+          <nav class="langues" aria-label="Language"><a href="/" lang="fr" hreflang="fr">Français</a><a href="/en" lang="en" hreflang="en" aria-current="page">English</a></nav>
+          <div class="entete">
+            <header class="titre">
+              <h1>Interest calculator for Livret&nbsp;A, LDDS and LEP</h1>
+              <p>See what your French savings account earns you and check the interest your bank paid.</p>
+            </header>
+            <div class="reglages">
+              <fieldset class="verre livrets" data-verre='{"cornerRadius":32,"zRadius":22}'>
+                <legend class="cache">Account</legend>
+                <label><input type="radio" name="livret" value="livret-a" /><span><b>Livret A</b><small data-taux-actuel="livret-a">–</small></span></label>
+                <label><input type="radio" name="livret" value="ldds" /><span><b>LDDS</b><small data-taux-actuel="ldds">–</small></span></label>
+                <label><input type="radio" name="livret" value="lep" /><span><b>LEP</b><small data-taux-actuel="lep">–</small></span></label>
+                <label><input type="radio" name="livret" value="manuel" /><span><b>Custom</b><small>your rate</small></span></label>
+              </fieldset>
+              <div class="verre annees" role="group" aria-label="Year" data-verre='{"cornerRadius":32,"zRadius":22}'>
+                <button type="button" id="annee-moins" aria-label="Previous year">‹</button>
+                <span class="annee"><select id="annee" aria-label="Year to calculate"></select><small>1 Jan – 31 Dec</small></span>
+                <button type="button" id="annee-plus" aria-label="Next year">›</button>
+              </div>
+            </div>
+          </div>
+
+          <section class="verre panneau saisie" id="saisie" data-verre="{}" aria-labelledby="titre-saisie">
+            <div class="barre">
+              <h2 id="titre-saisie">Your savings in <span data-annee></span></h2>
+              <div class="exports">
+                <button type="button" class="bouton" id="ouvrir-saisies">My entries</button>
+                <button type="button" class="bouton" id="partager">Share</button>
+              </div>
+            </div>
+            <div class="avis" id="avis" role="status" hidden><p id="texte-avis"></p><button type="button" class="supprimer" id="fermer-avis" aria-label="Close this message">×</button></div>
+            <fieldset class="mode-saisie">
+              <legend>How to enter it</legend>
+              <label><input type="radio" name="mode" value="quinzaine" /><span><b>Balances</b><small>You know how much was in your account</small></span></label>
+              <label><input type="radio" name="mode" value="operations" /><span><b>Transactions</b><small>You know your deposits and withdrawals</small></span></label>
+              <div class="import">
+                <span><b>Got a PDF statement?</b><small>Import it and there is nothing to type. It stays on your device.</small></span>
+                <button type="button" class="bouton" id="importer">Import</button>
+                <input type="file" id="fichiers" accept="application/pdf,.pdf" multiple hidden />
+              </div>
+            </fieldset>
+
+            <div id="zone-taux" class="zone-taux" hidden>
+              <div id="liste-taux"></div>
+              <button type="button" class="lien" id="ajouter-taux">My rate changed along the way</button>
+            </div>
+
+            <p class="reprise" id="reprise" hidden><button type="button" class="bouton" id="reprendre"></button></p>
+            <div class="zones">
+              <div id="zone-quinzaine">
+                <p class="aide">Enter your balance in January, then only when it changes. Empty boxes keep the same amount.</p>
+                <div class="grille" id="grille" role="group" aria-label="Balances per half-month"></div>
+              </div>
+
+              <div id="zone-operations">
+                <div class="depart">
+                  <label for="solde-initial"><b>Balance on 1 January <span data-annee></span></b><small>With your <span data-annee-avant></span> interest</small></label>
+                  <span class="champ-euro"><input id="solde-initial" inputmode="decimal" autocomplete="off" placeholder="0.00" /></span>
+                </div>
+                <div id="liste-operations" class="operations"></div>
+                <div class="ajouts">
+                  <button type="button" class="bouton" id="ajouter-versement">+ Deposit</button>
+                  <button type="button" class="bouton" id="ajouter-retrait">− Withdrawal</button>
+                </div>
+                <p class="aide">No need to add your <span data-annee></span> interest: you will see it in the result.</p>
+              </div>
+            </div>
+            <p class="pied-saisie">Your amounts stay on this device, ready for your next visit. <button type="button" class="lien" id="effacer">Clear all</button></p>
+          </section>
+
+          <section class="verre panneau resultat sans-calcul" id="resultat" data-verre="{}" aria-labelledby="titre-resultat">
+            <div class="barre">
+              <h2 id="titre-resultat">Interest earned in <span data-annee></span></h2>
+              <div class="exports" role="group" aria-label="Export the result">
+                <button type="button" class="bouton" id="export-pdf">PDF</button>
+                <button type="button" class="bouton" id="export-excel">Excel</button>
+              </div>
+            </div>
+            <p class="total" id="total" aria-live="polite">–</p>
+            <p class="final" id="final"></p>
+            <dl class="recap" id="recap"></dl>
+            <fieldset class="methodes">
+              <legend>Calculation method <button type="button" class="question" popovertarget="aide-methode" aria-label="About the two methods">?</button></legend>
+              <label><input type="radio" name="methode" value="24e" /><span>1/24 <b id="total-24e">–</b></span></label>
+              <label><input type="radio" name="methode" value="jours" /><span>Actual days <b id="total-jours">–</b></span></label>
+            </fieldset>
+            <div id="aide-methode" class="bulle" popover>
+              <p><b>1/24</b><br />Every half-month earns you the same share of the annual rate.<br /><span>balance × rate ÷ 24</span></p>
+              <p><b>Actual days</b><br />A 16-day half-month earns you slightly more than a 13-day one.<br /><span>balance × rate × days ÷ 365</span></p>
+              <p>Your bank uses one or the other. To find out which, compare with the interest on your statement. They differ by only a few cents a year.</p>
+            </div>
+            <div class="messages" id="messages" role="status"></div>
+            <figure class="graphique">
+              <figcaption>What you earn each half-month</figcaption>
+              <div id="graphique"></div>
+            </figure>
+            <details>
+              <summary>Breakdown of the 24 half-months</summary>
+              <div class="tableau"><table><thead><tr><th scope="col">Half-month</th><th scope="col">Balance used</th><th scope="col">Rate</th><th scope="col">Interest</th></tr></thead><tbody id="detail"></tbody></table></div>
+            </details>
+          </section>
+        </div>
+      </section>
+
+      <div class="article">
+        <section aria-labelledby="t-regle">
+          <h2 id="t-regle">Deposit and withdraw at the right time</h2>
+          <p class="chapeau">Your account earns interest for whole half-months, so being one day off can cost you a half-month of interest.</p>
+          <div class="cartes">
+            <div class="carte">
+              <h3>You deposit on 28 July</h3>
+              <ol class="frise" aria-hidden="true"><li>1–15 Jul</li><li class="ici" style="--jour: 78%">16–31 Jul</li><li class="gagne">1–15 Aug</li><li class="gagne">16–31 Aug</li></ol>
+              <p>This money earns you interest from <b>1&nbsp;August</b>.</p>
+            </div>
+            <div class="carte">
+              <h3>You withdraw on 29 July</h3>
+              <ol class="frise" aria-hidden="true"><li class="gagne">1–15 Jul</li><li class="ici" style="--jour: 84%">16–31 Jul</li><li>1–15 Aug</li><li>16–31 Aug</li></ol>
+              <p>This money stopped earning you interest on <b>16&nbsp;July</b>.</p>
+            </div>
+            <div class="carte">
+              <h3>You reach 31 December</h3>
+              <ol class="frise" aria-hidden="true"><li class="gagne">1–15 Dec</li><li class="gagne ici" style="--jour: 96%">16–31 Dec</li><li class="gagne plus">1–15 Jan</li><li class="gagne plus">16–31 Jan</li></ol>
+              <p>Your interest <b>is added to your balance</b> and starts earning too.</p>
+            </div>
+          </div>
+          <p class="legende" aria-hidden="true"><span><i class="gagne"></i> half-month that earns you interest</span> <span><i class="point"></i> day of your transaction</span></p>
+          <p class="astuce"><b>To lose nothing:</b> deposit just before the 1st or the 16th, withdraw just after.</p>
+        </section>
+
+        <section aria-labelledby="t-taux">
+          <h2 id="t-taux">What each account earns today</h2>
+          <div class="cartes">
+            <div class="carte taux"><h3>Livret A</h3><p class="chiffre" data-taux-actuel="livret-a">–</p><p>You can deposit up to €22,950</p></div>
+            <div class="carte taux"><h3>LDDS</h3><p class="chiffre" data-taux-actuel="ldds">–</p><p>You can deposit up to €12,000</p></div>
+            <div class="carte taux"><h3>LEP</h3><p class="chiffre" data-taux-actuel="lep">–</p><p>You can deposit up to €10,000</p></div>
+          </div>
+          <p class="chapeau">Do you have a Livret Jeune or another account? Choose “Custom” and enter the rate your bank gives you.</p>
+        </section>
+
+        <section aria-labelledby="t-questions">
+          <h2 id="t-questions">Your questions</h2>
+          <div class="questions">
+            <details><summary>Which calculation method should I choose?</summary><p>The one that matches the amount your bank paid you. If you do not know it yet, keep <b>1/24</b>: it differs from <b>actual days</b> by only a few cents a year.</p></details>
+            <details><summary>My bank paid me a different amount. What can I do?</summary><p>Try the other calculation method, then check your transactions close to the 1st and the 16th. If there is still a difference, ask your bank how it worked out the amount.</p></details>
+            <details><summary>Who can see my statement and my amounts?</summary><p>They stay on your device and are not sent anywhere. If you share a link, the people who have it can see your amounts.</p></details>
+            <details><summary>Will I pay tax on this interest?</summary><p>Not in France for the Livret&nbsp;A, LDDS and LEP. If you pay tax in another country, check its rules. For an ordinary bank savings account, you will need to take tax off the amount shown.</p></details>
+          </div>
+        </section>
+        <footer>
+          <p>These results are a guide and do not commit your bank. Rates: <a href="https://webstat.banque-france.fr/" rel="noopener">Banque de France</a>. Calculation rule: <a href="https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000020030855" rel="noopener">article R221-4 of the French Monetary and Financial Code</a> (in French).</p>
+        </footer>
+      </div>
+    </main>
+
+    <dialog id="dialogue-saisies" aria-labelledby="titre-saisies">
+      <h2 id="titre-saisies">My entries</h2>
+      <form id="form-saisie" class="ligne-nom">
+        <label for="nom-saisie">Name of the current entry</label>
+        <input id="nom-saisie" maxlength="60" autocomplete="off" placeholder="My LDDS" required />
+        <button type="submit" class="bouton principal" id="enregistrer-saisie">Save</button>
+      </form>
+      <p class="erreur" id="erreur-saisie" role="alert" hidden></p>
+      <ul class="saisies" id="liste-saisies"></ul>
+      <p class="aide">You will find them here on every visit. To open them on another device, use “Share”.</p>
+      <div class="actions"><button type="button" class="bouton" data-fermer>Close</button></div>
+    </dialog>
+    <dialog id="dialogue-partage" aria-labelledby="titre-partage">
+      <h2 id="titre-partage">Share this entry</h2>
+      <div class="ligne-nom">
+        <label for="lien">Link</label>
+        <input id="lien" readonly />
+        <button type="button" class="bouton principal" id="copier-lien">Copy link</button>
+      </div>
+      <p class="aide">Keep this link for yourself or send it to someone you choose. Anyone who has it can see your amounts.</p>
+      <div class="actions"><button type="button" class="bouton" data-fermer>Close</button></div>
+    </dialog>
+    <dialog id="dialogue" aria-labelledby="titre-dialogue">
+      <h2 id="titre-dialogue">Check your statement</h2>
+      <div id="apercu"></div>
+      <div class="actions"><button type="button" class="bouton" id="annuler-import">Cancel</button><button type="button" class="bouton principal" id="valider-import">Use these transactions</button></div>
+    </dialog>
+    <noscript><p class="sans-js">Turn on JavaScript in your browser to use the calculator.</p></noscript>
+    <script type="module" src="/src/client/main.ts"></script>
+  </body>
+</html>

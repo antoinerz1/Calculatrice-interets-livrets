@@ -1,0 +1,20 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "calculatrice-interets-livrets",
+  "main": "src/worker/index.ts",
+  "compatibility_date": "2026-12-20",
+  "compatibility_flags": ["enable_ctx_exports"],
+  // Cache placé devant le Worker : une réponse en cache n'exécute pas le code et n'appelle pas
+  // la Banque de France. Les durées (1 an / 1 jour) sont fixées par les en-têtes de src/worker/index.ts.
+  // cross_version_cache : le cache survit aux déploiements.
+  "cache": { "enabled": true, "cross_version_cache": true },
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "html_handling": "none",
+    "not_found_handling": "none",
+    // Ces chemins passent par le Worker : le HTML reçoit les taux et l'adresse du site.
+    "run_worker_first": ["/", "/index.html", "/en", "/en/", "/en.html", "/robots.txt", "/sitemap.xml", "/api/*"]
+  },
+  "observability": { "enabled": true }
+}
