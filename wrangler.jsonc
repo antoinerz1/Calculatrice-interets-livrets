@@ -4,6 +4,7 @@
   "main": "src/worker/index.ts",
   "compatibility_date": "2026-12-20",
   "compatibility_flags": ["enable_ctx_exports"],
+  "workers_dev": false,
   // Cache placé devant le Worker : une réponse en cache n'exécute pas le code et n'appelle pas
   // la Banque de France. Les durées (1 an / 1 jour) sont fixées par les en-têtes de src/worker/index.ts.
   // cross_version_cache : le cache survit aux déploiements.

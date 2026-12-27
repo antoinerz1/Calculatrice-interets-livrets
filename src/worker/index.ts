@@ -122,8 +122,17 @@ async function page(langue: Langue, url: URL, env: Env, ctx: ExecutionContext): 
   return reponse;
 }
 
+/**
+ * Le cache placé devant le Worker ne distingue pas les noms de domaine : une réponse qui contient
+ * l'adresse du site n'y entre pas, sinon elle serait resservie telle quelle sur un autre domaine.
+ */
+const SANS_CACHE_PARTAGE = { 'Cloudflare-CDN-Cache-Control': 'no-store' };
+
 const texte = (corps: string, type: string) =>
-  new Response(corps, { headers: { ...SECURITE, 'Content-Type': type, 'Cache-Control': `public, max-age=${UN_JOUR}` } });
+  new Response(corps, { headers: { ...SECURITE, ...SANS_CACHE_PARTAGE, 'Content-Type': type, 'Cache-Control': `public, max-age=${UN_JOUR}` } });
+
+/** Chemin relatif : la redirection reste valable sur tous les domaines. */
+const rediriger = (chemin: string, status = 301) => new Response(null, { status, headers: { ...SANS_CACHE_PARTAGE, Location: chemin } });
 
 function planDuSite(origine: string): string {
   const langues = Object.entries(PAGES).map(([langue, { chemin }]) => ({ langue, adresse: origine + chemin }));
@@ -141,9 +150,12 @@ export default {
     if (request.method !== 'GET' && request.method !== 'HEAD')
       return new Response(null, { status: 405, headers: { Allow: 'GET, HEAD' } });
 
+    if (url.protocol === 'http:' && !['localhost', '127.0.0.1'].includes(url.hostname))
+      return rediriger(`https://${url.host}${url.pathname}${url.search}`);
+
     if (url.pathname.startsWith('/api/')) {
       // Des paramètres inutiles créeraient autant d'entrées de cache et d'appels à la Banque de France.
-      if (url.search) return Response.redirect(url.origin + url.pathname, 307);
+      if (url.search) return rediriger(url.pathname, 307);
       return apiTaux(url, env);
     }
     switch (url.pathname) {
@@ -152,10 +164,10 @@ export default {
       case '/en':
         return page('en', url, env, ctx);
       case '/index.html':
-        return Response.redirect(`${url.origin}/`, 301);
+        return rediriger('/');
       case '/en/':
       case '/en.html':
-        return Response.redirect(`${url.origin}/en`, 301);
+        return rediriger('/en');
       case '/robots.txt':
         return texte(`User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: ${url.origin}/sitemap.xml\n`, 'text/plain; charset=utf-8');
       case '/sitemap.xml':
